@@ -1,5 +1,4 @@
 using System.Diagnostics.Contracts;
-using Soenneker.Enums.UnitOfTime;
 
 namespace Soenneker.Extensions.DateTime.Year;
 
@@ -17,8 +16,7 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToStartOfYear(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToStartOf(UnitOfTime.Year);
-        return result;
+        return new System.DateTime(dateTime.Year, 1, 1, 0, 0, 0, dateTime.Kind);
     }
 
     /// <summary>
@@ -29,8 +27,7 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToEndOfYear(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToEndOf(UnitOfTime.Year);
-        return result;
+        return dateTime.ToStartOfYear().AddYears(1).AddTicks(-1);
     }
 
     /// <summary>
@@ -42,8 +39,7 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToStartOfNextYear(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToStartOfYear().AddYears(1);
-        return result;
+        return dateTime.ToStartOfYear().AddYears(1);
     }
 
     /// <summary>
@@ -59,8 +55,7 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToStartOfPreviousYear(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToStartOfYear().AddYears(-1);
-        return result;
+        return dateTime.ToStartOfYear().AddYears(-1);
     }
 
     /// <summary>
@@ -71,8 +66,7 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToEndOfNextYear(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToEndOfYear().AddYears(1);
-        return result;
+        return dateTime.ToEndOfYear().AddYears(1);
     }
 
     /// <summary>
@@ -83,8 +77,7 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToEndOfPreviousYear(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToEndOfYear().AddYears(-1);
-        return result;
+        return dateTime.ToEndOfYear().AddYears(-1);
     }
 
     /// <summary>
