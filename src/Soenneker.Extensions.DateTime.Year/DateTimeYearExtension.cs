@@ -157,6 +157,9 @@ public static class DateTimeYearExtension
         System.DateTime utcInstant = utc.Kind == System.DateTimeKind.Utc
             ? utc
             : System.DateTime.SpecifyKind(utc, System.DateTimeKind.Utc);
+        if (ReferenceEquals(timeZoneInfo, System.TimeZoneInfo.Utc))
+            return utcInstant.ToStartOfYear().AddYears(yearOffset);
+
         System.DateTime local = System.TimeZoneInfo.ConvertTimeFromUtc(utcInstant, timeZoneInfo);
         var boundary = new System.DateTime(local.Year, 1, 1, 0, 0, 0, System.DateTimeKind.Unspecified).AddYears(yearOffset);
 
