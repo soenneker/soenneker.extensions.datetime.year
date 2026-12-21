@@ -27,7 +27,7 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToEndOfYear(this System.DateTime dateTime)
     {
-        return dateTime.ToStartOfYear().AddYears(1).AddTicks(-1);
+        return ShiftYearStart(dateTime, 1).AddTicks(-1);
     }
 
     /// <summary>
@@ -39,7 +39,7 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToStartOfNextYear(this System.DateTime dateTime)
     {
-        return dateTime.ToStartOfYear().AddYears(1);
+        return ShiftYearStart(dateTime, 1);
     }
 
     /// <summary>
@@ -55,7 +55,7 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToStartOfPreviousYear(this System.DateTime dateTime)
     {
-        return dateTime.ToStartOfYear().AddYears(-1);
+        return ShiftYearStart(dateTime, -1);
     }
 
     /// <summary>
@@ -66,7 +66,10 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToEndOfNextYear(this System.DateTime dateTime)
     {
-        return dateTime.ToEndOfYear().AddYears(1);
+        if (dateTime.Year >= 9998)
+            return dateTime.ToEndOfYear().AddYears(1);
+
+        return ShiftYearStart(dateTime, 2).AddTicks(-1);
     }
 
     /// <summary>
@@ -77,7 +80,10 @@ public static class DateTimeYearExtension
     [Pure]
     public static System.DateTime ToEndOfPreviousYear(this System.DateTime dateTime)
     {
-        return dateTime.ToEndOfYear().AddYears(-1);
+        if (dateTime.Year is 1 or 9999)
+            return dateTime.ToEndOfYear().AddYears(-1);
+
+        return dateTime.ToStartOfYear().AddTicks(-1);
     }
 
     /// <summary>
@@ -159,15 +165,26 @@ public static class DateTimeYearExtension
             : System.DateTime.SpecifyKind(utc, System.DateTimeKind.Utc);
         if (ReferenceEquals(timeZoneInfo, System.TimeZoneInfo.Utc))
         {
-            System.DateTime start = utcInstant.ToStartOfYear();
-            return yearOffset == 0 ? start : start.AddYears(yearOffset);
+            return yearOffset == 0 ? utcInstant.ToStartOfYear() : ShiftYearStart(utcInstant, yearOffset);
         }
 
         System.DateTime local = System.TimeZoneInfo.ConvertTimeFromUtc(utcInstant, timeZoneInfo);
-        var boundary = new System.DateTime(local.Year, 1, 1);
-        if (yearOffset != 0)
-            boundary = boundary.AddYears(yearOffset);
+        System.DateTime boundary = ShiftYearStart(System.DateTime.SpecifyKind(local, System.DateTimeKind.Unspecified), yearOffset);
 
+        if (ReferenceEquals(_lastBoundary.Zone, timeZoneInfo) && _lastBoundary.Local == boundary)
+            return _lastBoundary.Utc;
+
+        System.DateTime resolved = ResolveUncached(boundary, timeZoneInfo);
+        _lastBoundary = (timeZoneInfo, boundary, resolved);
+        return resolved;
+    }
+
+    // Only the most recent successful conversion is retained on each thread.
+    [System.ThreadStatic]
+    private static (System.TimeZoneInfo? Zone, System.DateTime Local, System.DateTime Utc) _lastBoundary;
+
+    private static System.DateTime ResolveUncached(System.DateTime boundary, System.TimeZoneInfo timeZoneInfo)
+    {
         while (timeZoneInfo.IsInvalidTime(boundary))
             boundary = boundary.AddMinutes(1);
 
@@ -179,5 +196,14 @@ public static class DateTimeYearExtension
         }
 
         return System.TimeZoneInfo.ConvertTimeToUtc(boundary, timeZoneInfo);
+    }
+
+    private static System.DateTime ShiftYearStart(System.DateTime dateTime, int yearOffset)
+    {
+        int year = dateTime.Year + yearOffset;
+        if (year is < 1 or > 9999)
+            return dateTime.ToStartOfYear().AddYears(yearOffset);
+
+        return new System.DateTime(year, 1, 1, 0, 0, 0, dateTime.Kind);
     }
 }
