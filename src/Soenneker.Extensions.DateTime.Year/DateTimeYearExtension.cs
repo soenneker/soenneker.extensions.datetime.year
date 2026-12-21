@@ -158,10 +158,15 @@ public static class DateTimeYearExtension
             ? utc
             : System.DateTime.SpecifyKind(utc, System.DateTimeKind.Utc);
         if (ReferenceEquals(timeZoneInfo, System.TimeZoneInfo.Utc))
-            return utcInstant.ToStartOfYear().AddYears(yearOffset);
+        {
+            System.DateTime start = utcInstant.ToStartOfYear();
+            return yearOffset == 0 ? start : start.AddYears(yearOffset);
+        }
 
         System.DateTime local = System.TimeZoneInfo.ConvertTimeFromUtc(utcInstant, timeZoneInfo);
-        var boundary = new System.DateTime(local.Year, 1, 1, 0, 0, 0, System.DateTimeKind.Unspecified).AddYears(yearOffset);
+        var boundary = new System.DateTime(local.Year, 1, 1);
+        if (yearOffset != 0)
+            boundary = boundary.AddYears(yearOffset);
 
         while (timeZoneInfo.IsInvalidTime(boundary))
             boundary = boundary.AddMinutes(1);
