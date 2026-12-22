@@ -171,17 +171,26 @@ public static class DateTimeYearExtension
         System.DateTime local = System.TimeZoneInfo.ConvertTimeFromUtc(utcInstant, timeZoneInfo);
         System.DateTime boundary = ShiftYearStart(System.DateTime.SpecifyKind(local, System.DateTimeKind.Unspecified), yearOffset);
 
-        if (ReferenceEquals(_lastBoundary.Zone, timeZoneInfo) && _lastBoundary.Local == boundary)
-            return _lastBoundary.Utc;
+        ref var cache = ref _lastBoundary;
+        bool sameZone = ReferenceEquals(cache.Zone, timeZoneInfo);
+        if (sameZone)
+        {
+            if (cache.Local == boundary)
+                return cache.Utc;
+            if (cache.PreviousLocal == boundary)
+                return cache.PreviousUtc;
+        }
 
         System.DateTime resolved = ResolveUncached(boundary, timeZoneInfo);
-        _lastBoundary = (timeZoneInfo, boundary, resolved);
+        cache = sameZone
+            ? (timeZoneInfo, boundary, resolved, cache.Local, cache.Utc)
+            : (timeZoneInfo, boundary, resolved, boundary, resolved);
         return resolved;
     }
 
-    // Only the most recent successful conversion is retained on each thread.
+    // Keep both ends of a range on this thread. Changing zones replaces both entries.
     [System.ThreadStatic]
-    private static (System.TimeZoneInfo? Zone, System.DateTime Local, System.DateTime Utc) _lastBoundary;
+    private static (System.TimeZoneInfo? Zone, System.DateTime Local, System.DateTime Utc, System.DateTime PreviousLocal, System.DateTime PreviousUtc) _lastBoundary;
 
     private static System.DateTime ResolveUncached(System.DateTime boundary, System.TimeZoneInfo timeZoneInfo)
     {
