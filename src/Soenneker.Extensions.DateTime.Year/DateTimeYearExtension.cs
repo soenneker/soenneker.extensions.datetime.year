@@ -1,4 +1,5 @@
 using System.Diagnostics.Contracts;
+using Soenneker.Extensions.TimeZoneInfos;
 
 namespace Soenneker.Extensions.DateTime.Year;
 
@@ -174,7 +175,7 @@ public static class DateTimeYearExtension
         if (ReferenceEquals(_lastBoundary.Zone, timeZoneInfo) && _lastBoundary.Local == boundary)
             return _lastBoundary.Utc;
 
-        System.DateTime resolved = ResolveUncached(boundary, timeZoneInfo);
+        System.DateTime resolved = timeZoneInfo.ResolveLocalBoundaryToUtc(boundary);
         _lastBoundary = (timeZoneInfo, boundary, resolved);
         return resolved;
     }
@@ -182,21 +183,6 @@ public static class DateTimeYearExtension
     // Only the most recent successful conversion is retained on each thread.
     [System.ThreadStatic]
     private static (System.TimeZoneInfo? Zone, System.DateTime Local, System.DateTime Utc) _lastBoundary;
-
-    private static System.DateTime ResolveUncached(System.DateTime boundary, System.TimeZoneInfo timeZoneInfo)
-    {
-        while (timeZoneInfo.IsInvalidTime(boundary))
-            boundary = boundary.AddMinutes(1);
-
-        if (timeZoneInfo.IsAmbiguousTime(boundary))
-        {
-            System.TimeSpan[] offsets = timeZoneInfo.GetAmbiguousTimeOffsets(boundary);
-            System.TimeSpan chosenOffset = offsets[0] >= offsets[1] ? offsets[0] : offsets[1];
-            return System.DateTime.SpecifyKind(boundary - chosenOffset, System.DateTimeKind.Utc);
-        }
-
-        return System.TimeZoneInfo.ConvertTimeToUtc(boundary, timeZoneInfo);
-    }
 
     private static System.DateTime ShiftYearStart(System.DateTime dateTime, int yearOffset)
     {
